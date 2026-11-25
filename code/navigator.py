@@ -87,8 +87,47 @@ def calculer_consigne(pose: Pose,
     """
     # Indice : arrivee d'abord, puis tourner sans avancer hors tolerance de cap, sinon avancer et corriger le cap
     # Tests : test_cible_droit_devant_et_loin_donne_la_phase_approche, test_cible_derriere_la_tortue_impose_une_rotation_avant_toute_avance, test_erreur_de_cap_extreme_ne_depasse_jamais_vitesse_angulaire_max
-    raise NotImplementedError(
-        "fonction 'calculer_consigne' a implementer (voir l'enonce et les tests cites)"
+    k_lin = float(settings["k_lin"])
+    k_ang = float(settings["k_ang"])
+    v_max = float(settings["v_max"])
+    w_max = float(settings["w_max"])
+    tol_dist = float(settings["tolerance_distance"])
+    tol_cap = float(settings["tolerance_cap_rad"])
+
+    dx = cible[0] - pose.x
+    dy = cible[1] - pose.y
+    dist = math.hypot(dx, dy)
+
+    if dist <= tol_dist:
+        return Consigne(
+            twist=Twist(0.0, 0.0, 0.0),
+            erreur_cap_rad=0.0,
+            distance_restante=dist,
+            arrivee=True,
+            phase="arrivee"
+        )
+
+    angle_cible = math.atan2(dy, dx)
+    erreur_cap = heading_error(pose.theta, angle_cible)
+
+    if abs(erreur_cap) > tol_cap:
+        angular = _saturer(k_ang * erreur_cap, w_max)
+        return Consigne(
+            twist=Twist(0.0, 0.0, angular),
+            erreur_cap_rad=erreur_cap,
+            distance_restante=dist,
+            arrivee=False,
+            phase="rotation"
+        )
+
+    linear = _saturer(k_lin * dist, v_max)
+    angular = _saturer(k_ang * erreur_cap, w_max)
+    return Consigne(
+        twist=Twist(linear, 0.0, angular),
+        erreur_cap_rad=erreur_cap,
+        distance_restante=dist,
+        arrivee=False,
+        phase="approche"
     )
 
 
