@@ -10,6 +10,7 @@
 
 ## plan3.md
 - [x] LisseurCible.mettre_a_jour dans code/navigator.py - implemente avec filtre exponentiel, premiere mesure adoptee telle quelle
+- [!] tests - suite still failing (exit 1) after the fix loop
 
 ## plan4.md
 - [ ] calculer_consigne dans code/navigator.py
