@@ -1,7 +1,7 @@
 # Progress
 
 ## plan1.md
-- [x] choisir_meilleure dans code/object_tracker.py - implemente avec max() sur confiance
+- [x] choisir_meilleure dans code/object_tracker.py - implemente avec max() sur confiance, tests verifiés
 
 ## plan2.md
 - [ ] construire_schema dans code/regleur.py
