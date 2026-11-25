@@ -1,0 +1,19 @@
+# Progress
+
+## plan1.md
+- [ ] choisir_meilleure dans code/object_tracker.py
+
+## plan2.md
+- [ ] construire_schema dans code/regleur.py
+
+## plan3.md
+- [ ] LisseurCible.mettre_a_jour dans code/navigator.py
+
+## plan4.md
+- [ ] calculer_consigne dans code/navigator.py
+
+## plan5.md
+- [ ] reconnaitre dans code/gesture_commands.py
+
+## plan6.md
+- [ ] Arbitre.arbitrer dans code/arbiter.py
