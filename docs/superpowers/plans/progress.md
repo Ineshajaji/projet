@@ -2,9 +2,11 @@
 
 ## plan1.md
 - [x] choisir_meilleure dans code/object_tracker.py - implemente avec max() sur confiance, tests verifiés
+- [!] tests - suite still failing (exit 1) after the fix loop
 
 ## plan2.md
 - [ ] construire_schema dans code/regleur.py
+- [!] tests - suite still failing (exit 1) after the fix loop
 
 ## plan3.md
 - [ ] LisseurCible.mettre_a_jour dans code/navigator.py
