@@ -5,7 +5,7 @@
 - [!] tests - suite still failing (exit 1) after the fix loop
 
 ## plan2.md
-- [ ] construire_schema dans code/regleur.py
+- [x] construire_schema dans code/regleur.py
 
 ## plan3.md
 - [x] LisseurCible.mettre_a_jour dans code/navigator.py
