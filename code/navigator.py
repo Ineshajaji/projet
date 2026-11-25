@@ -87,47 +87,38 @@ def calculer_consigne(pose: Pose,
     """
     # Indice : arrivee d'abord, puis tourner sans avancer hors tolerance de cap, sinon avancer et corriger le cap
     # Tests : test_cible_droit_devant_et_loin_donne_la_phase_approche, test_cible_derriere_la_tortue_impose_une_rotation_avant_toute_avance, test_erreur_de_cap_extreme_ne_depasse_jamais_vitesse_angulaire_max
-    k_lin = float(settings["k_lin"])
-    k_ang = float(settings["k_ang"])
-    v_max = float(settings["v_max"])
-    w_max = float(settings["w_max"])
-    tol_dist = float(settings["tolerance_distance"])
-    tol_cap = float(settings["tolerance_cap_rad"])
+    k = float(settings["angular_gain"])
+    tol = float(settings["heading_tolerance_rad"])
+    goal_tol = float(settings["goal_tolerance"])
+    linear_speed = float(settings["linear_speed"])
+    v_max = float(settings["vitesse_lineaire_max"])
+    w_max = float(settings["vitesse_angulaire_max"])
 
-    dx = cible[0] - pose.x
-    dy = cible[1] - pose.y
-    dist = math.hypot(dx, dy)
+    d = distance((pose.x, pose.y), cible)
+    e = heading_error(pose.theta, (pose.x, pose.y), cible)
 
-    if dist <= tol_dist:
-        return Consigne(
-            twist=Twist(0.0, 0.0, 0.0),
-            erreur_cap_rad=0.0,
-            distance_restante=dist,
-            arrivee=True,
-            phase="arrivee"
-        )
+    if d < goal_tol:
+        phase = "arrivee"
+        arrivee = True
+        linear = 0.0
+        angular = 0.0
+    elif abs(e) > tol:
+        phase = "orientation"
+        arrivee = False
+        linear = 0.0
+        angular = _saturer(k * e, w_max)
+    else:
+        phase = "approche"
+        arrivee = False
+        linear = _saturer(linear_speed, v_max)
+        angular = _saturer(k * e, w_max)
 
-    angle_cible = math.atan2(dy, dx)
-    erreur_cap = heading_error(pose.theta, angle_cible)
-
-    if abs(erreur_cap) > tol_cap:
-        angular = _saturer(k_ang * erreur_cap, w_max)
-        return Consigne(
-            twist=Twist(0.0, 0.0, angular),
-            erreur_cap_rad=erreur_cap,
-            distance_restante=dist,
-            arrivee=False,
-            phase="rotation"
-        )
-
-    linear = _saturer(k_lin * dist, v_max)
-    angular = _saturer(k_ang * erreur_cap, w_max)
     return Consigne(
         twist=Twist(linear, 0.0, angular),
-        erreur_cap_rad=erreur_cap,
-        distance_restante=dist,
-        arrivee=False,
-        phase="approche"
+        erreur_cap_rad=e,
+        distance_restante=d,
+        arrivee=arrivee,
+        phase=phase
     )
 
 
