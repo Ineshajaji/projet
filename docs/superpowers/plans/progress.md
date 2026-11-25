@@ -9,7 +9,7 @@
 - [!] tests - suite still failing (exit 1) after the fix loop
 
 ## plan3.md
-- [ ] LisseurCible.mettre_a_jour dans code/navigator.py
+- [x] LisseurCible.mettre_a_jour dans code/navigator.py - implemente avec filtre exponentiel, premiere mesure adoptee telle quelle
 
 ## plan4.md
 - [ ] calculer_consigne dans code/navigator.py

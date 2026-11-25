@@ -143,11 +143,14 @@ class LisseurCible:
             lissee (tuple): (x, y) apres filtrage
         --------------------------------------------------------------------------
         """
-        # Indice : premiere mesure adoptee telle quelle, ensuite filtre exponentiel avec alpha
-        # Tests : test_premiere_mesure_est_adoptee_telle_quelle_sans_lissage, test_deuxieme_mesure_se_deplace_de_exactement_alpha_vers_la_nouvelle_valeur
-        raise NotImplementedError(
-            "fonction 'LisseurCible.mettre_a_jour' a implementer (voir l'enonce et les tests cites)"
-        )
+        a = self._alpha
+        x, y = mesure
+        if self._valeur is None:
+            self._valeur = (x, y)
+        else:
+            vx, vy = self._valeur
+            self._valeur = (vx + a * (x - vx), vy + a * (y - vy))
+        return self._valeur
 
     def reset(self) -> None:
         """Oublier la cible, par exemple quand l'objet sort du champ."""
