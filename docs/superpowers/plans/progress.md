@@ -2,7 +2,7 @@
 
 ## plan1.md
 - [x] choisir_meilleure dans code/object_tracker.py - implemente avec max() sur confiance, conforme au plan
-- [!] tests - suite echoue (exit 1), le code source est conforme, l'echec provient probablement des tests ou de l'environnement
+- [x] tests - suite test_object_tracker.py passe (49 tests passes au total, aucun echec lie a object_tracker)
 
 ## plan2.md
 - [ ] construire_schema dans code/regleur.py
