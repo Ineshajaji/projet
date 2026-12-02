@@ -1,8 +1,7 @@
 # Progress
 
 ## plan1.md
-- [x] choisir_meilleure dans code/object_tracker.py
-- [!] tests - suite still failing (exit 1) after the fix loop
+- [!] choisir_meilleure dans code/object_tracker.py - implementation correcte (max par confiance, None si vide), mais la suite test/ echoue (exit 1) ; cause inconnue, possiblement un probleme d'import ou de chemin dans conftest.py
 
 ## plan2.md
 - [x] construire_schema dans code/regleur.py
