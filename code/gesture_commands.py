@@ -145,8 +145,62 @@ def reconnaitre(hands_landmarks: Sequence[Sequence[Any]],
     if not hands_landmarks:
         return None
 
-    # Indice : l'ordre d'evaluation EST la regle de securite : paume ouverte sur toutes les mains d'abord, puis avance a deux mains, puis rotation par inclinaison
-    # Tests : test_paume_ouverte_declenche_larret_durgence, test_paume_ouverte_en_deuxieme_main_declenche_quand_meme_larret, test_deux_mains_ni_ouvertes_donnent_lavance, test_inclinaison_forte_donne_une_rotation_non_nulle_et_saturee
-    raise NotImplementedError(
-        "fonction 'reconnaitre' a implementer (voir l'enonce et les tests cites)"
-    )
+    # Regle de securite : l'arret d'urgence (paume ouverte) est cherche en premier
+    # sur toutes les mains.
+    seuils_paume = projet_cfg.get("gesture_open_hand_fingers", 0)
+    for main in hands_landmarks:
+        points = to_pixels(main, image_width, image_height)
+        nb_doigts_replies = count_folded_fingers(points, hand_metrics(points))
+        if nb_doigts_replies == seuils_paume:
+            return Geste(
+                nom="paume_ouverte",
+                twist=Twist(0.0, 0.0),
+                urgence=True,
+                detail="Arret d'urgence"
+            )
+
+    # Sinon, au moins le nombre de mains requis pour l'avance
+    nb_mains_avance = projet_cfg.get("gesture_go_hands", 2)
+    if len(hands_landmarks) >= nb_mains_avance:
+        vitesse_lineaire = min(
+            projet_cfg.get("linear_speed", 0.0),
+            projet_cfg.get("vitesse_lineaire_max", 0.0)
+        )
+        return Geste(
+            nom="avance",
+            twist=Twist(vitesse_lineaire, 0.0),
+            urgence=False
+        )
+
+    # Sinon, une main avec le pouce leve pour la rotation
+    for main in hands_landmarks:
+        analyse = analyse_hand(main, image_width, image_height, devoir1_cfg)
+        if analyse.is_up:
+            angle_deg = inclinaison_main(
+                main,
+                image_width,
+                image_height,
+                devoir1_cfg.get("min_vector_norm", 0.0)
+            )
+            if angle_deg is None:
+                continue
+
+            if abs(angle_deg) < ZONE_MORTE_DEG:
+                return Geste(
+                    nom="pouce_leve_neutre",
+                    twist=Twist(0.0, 0.0),
+                    urgence=False
+                )
+            else:
+                angle_rad = math.radians(angle_deg)
+                gain = projet_cfg.get("angular_gain", 1.0)
+                vitesse_angulaire = gain * angle_rad
+                vitesse_max = projet_cfg.get("vitesse_angulaire_max", 1.0)
+                vitesse_angulaire = max(-vitesse_max, min(vitesse_max, vitesse_angulaire))
+                return Geste(
+                    nom="pouce_leve_rotation",
+                    twist=Twist(0.0, vitesse_angulaire),
+                    urgence=False
+                )
+
+    return None
