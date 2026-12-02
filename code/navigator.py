@@ -114,7 +114,7 @@ def calculer_consigne(pose: Pose,
         angular = _saturer(k * e, w_max)
 
     return Consigne(
-        twist=Twist(linear, 0.0, angular),
+        twist=Twist(linear, angular),
         erreur_cap_rad=e,
         distance_restante=d,
         arrivee=arrivee,
