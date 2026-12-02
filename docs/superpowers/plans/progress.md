@@ -11,6 +11,7 @@
 
 ## plan4.md
 - [ ] calculer_consigne dans code/navigator.py
+- [!] tests - suite still failing (exit 1) after the fix loop
 
 ## plan5.md
 - [ ] reconnaitre dans code/gesture_commands.py
