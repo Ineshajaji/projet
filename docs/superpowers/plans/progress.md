@@ -18,4 +18,4 @@
 - [!] tests - suite still failing (exit 1) after the fix loop
 
 ## plan6.md
-- [ ] Arbitre.arbitrer dans code/arbiter.py
+- [x] Arbitre.arbitrer dans code/arbiter.py

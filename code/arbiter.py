@@ -174,10 +174,35 @@ class Arbitre:
             arbitrage (Arbitrage): consigne retenue et modalites ecartees
         --------------------------------------------------------------------------
         """
-        # Indice : ecarter les commandes perimees, puis retenir la plus prioritaire, la plus recente en cas d'egalite
-        # Tests : test_priorite_plus_haute_gagne_entre_deux_commandes_fraiches, test_urgence_bat_une_commande_normale_plus_fraiche_et_plus_prioritaire, test_commande_perimee_est_ecartee_et_la_tortue_sarrete, test_commande_du_futur_proche_reste_valide_et_nest_pas_supprimee
-        raise NotImplementedError(
-            "fonction 'Arbiter.arbitrer' a implementer (voir l'enonce et les tests cites)"
+        valides = []
+        perimees = []
+
+        for commande in self._commandes.values():
+            # Un age negatif veut dire une commande du futur proche : elle n'est pas perimee.
+            age = max(0.0, instant - commande.instant)
+            if age > self._peremption_de(commande):
+                perimees.append(commande.modalite)
+            else:
+                valides.append(commande)
+
+        if not valides:
+            return Arbitrage(
+                twist=Twist(0.0, 0.0),
+                modalite="aucune",
+                motif="aucune commande valide",
+                candidates=(),
+                perimees=tuple(perimees)
+            )
+
+        # Garder celle de plus grande priorite, en cas d'egalite la plus recente
+        meilleure = max(valides, key=lambda c: (self._priorite_de(c), c.instant))
+
+        return Arbitrage(
+            twist=meilleure.twist,
+            modalite=meilleure.modalite,
+            motif=meilleure.motif,
+            candidates=tuple(c.modalite for c in valides),
+            perimees=tuple(perimees)
         )
 
 
