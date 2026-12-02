@@ -15,6 +15,7 @@
 
 ## plan5.md
 - [x] reconnaitre dans code/gesture_commands.py - implémentation complète, tests passent
+- [!] tests - suite still failing (exit 1) after the fix loop
 
 ## plan6.md
 - [ ] Arbitre.arbitrer dans code/arbiter.py
