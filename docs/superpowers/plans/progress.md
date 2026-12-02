@@ -19,3 +19,4 @@
 
 ## plan6.md
 - [x] Arbitre.arbitrer dans code/arbiter.py
+- [x] tests pass
