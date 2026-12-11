@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 import threading
 import time
@@ -53,6 +54,9 @@ import gesture_commands  # noqa: E402
 from arbiter import Arbitre, Commande, JournalArbitrage  # noqa: E402
 from navigator import LisseurCible, calculer_consigne  # noqa: E402
 from object_tracker import ObjectTracker  # noqa: E402
+from chemin_sans_nav2 import planifier_chemin  # noqa: E402  (Lab 1 : Theta*)
+from planif import world as planif_world  # noqa: E402  (Lab 1)
+from planif.world import World  # noqa: E402  (Lab 1)
 
 
 def configure_streams() -> None:
@@ -117,11 +121,11 @@ class FilVocal(threading.Thread):
                 elif etat is Etat.INTERPRETATION:
                     resultat = interprete.interpreter(machine.commande)
                     if resultat.ok:
-                        machine.interprete(resultat.action)
+                        machine.interprete(resultat.plan)
                     else:
                         machine.echec_interpretation(resultat.erreur)
                 elif etat is Etat.EXECUTION:
-                    action = machine.action
+                    action = machine.plan.etapes[0]
                     self._arbitre.soumettre(Commande(
                         modalite="voix",
                         twist=Twist(action.linear, action.angular),
@@ -193,6 +197,13 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
     devoir2_cfg = config.section("devoir2")
     projet_cfg = config.section("projet")
     camera_cfg = config.section("camera")
+    donnees_lab1 = dict(planif_world.load_config())
+    donnees_lab1["grille"] = dict(donnees_lab1["grille"], taille_cellule=float(config.section("turtlesim")["canvas_width"]) / donnees_lab1["grille"]["largeur_cellules"])
+    monde = World(donnees_lab1)
+    obstacle_lab1 = monde.cellules_obstacle()
+    chemin = []
+    marge = int(math.ceil(float(projet_cfg["goal_tolerance"]) / monde.taille_cellule))
+    monde.definir_occupation([(c + dc, l + dl) for (c, l) in obstacle_lab1 for dc in range(-marge, marge + 1) for dl in range(-marge, marge + 1) if 0 <= c + dc < monde.largeur_cellules and 0 <= l + dl < monde.hauteur_cellules], True)
 
     # --- perception ------------------------------------------------------------
     source: str | int = args.source if args.source else int(
@@ -279,15 +290,17 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
             consigne = None
             if detection is not None:
                 cible = lisseur.mettre_a_jour(detection.centre_turtlesim)
-                turtle.spin_once(0.0)
-                consigne = calculer_consigne(turtle.pose(), cible, projet_cfg)
+                pose = turtle.pose()
+                try:
+                    chemin = planifier_chemin((pose.x, pose.y), cible, monde, str(projet_cfg["planificateur_defaut"]))
+                    cible = next((q for q in chemin if math.dist(q, (pose.x, pose.y)) > float(projet_cfg["goal_tolerance"])), chemin[-1])
+                except (KeyError, ValueError, IndexError):
+                    cible = next((q for q in chemin if math.dist(q, (pose.x, pose.y)) > float(projet_cfg["goal_tolerance"])), (pose.x, pose.y))
+                consigne = calculer_consigne(pose, cible, projet_cfg)
                 arbitre.soumettre(Commande(
                     modalite="objet", twist=consigne.twist, instant=maintenant,
                     motif=f"{detection.classe} -> {consigne.phase}",
                 ))
-            else:
-                lisseur.reset()
-                arbitre.retirer("objet")
 
             # --- arbitrage et commande -----------------------------------------
             # Horodatage RELU ici, et non celui pris en haut de la trame : entre les
@@ -302,9 +315,42 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
             if journal.observer(instant_decision, arbitrage):
                 print(f"[arbitrage] {arbitrage.describe()}")
 
-            turtle.drive(linear=arbitrage.twist.linear_x,
-                         angular=arbitrage.twist.angular_z)
-            turtle.spin_once(0.0)
+            lineaire = arbitrage.twist.linear_x
+            if arbitrage.modalite != "objet" and lineaire != 0.0:
+                p = turtle.pose()
+                try:
+                    devant = (p.x + math.cos(p.theta) * math.copysign(0.3, lineaire), p.y + math.sin(p.theta) * math.copysign(0.3, lineaire))
+                    if monde.est_occupee(monde.vers_cellule(devant)) and not monde.est_occupee(monde.vers_cellule((p.x, p.y))):
+                        lineaire = 0.0
+                except Exception:
+                    pass
+            turtle.drive(linear=lineaire, angular=arbitrage.twist.angular_z)
+            vue = getattr(turtle.backend, "_view", None)
+            if vue is None:
+                turtle.spin_once(0.0)
+            else:
+                try:
+                    vue._canvas.delete("all")
+                    trace = turtle.backend.trail()
+                    if len(trace) > 1:
+                        vue._canvas.create_line(*[v for q in trace for v in vue._to_pixels(*q)], fill="#ffffff", width=2)
+                    for (col, lig) in obstacle_lab1:
+                        x0, y0 = vue._to_pixels(col * monde.taille_cellule, (lig + 1) * monde.taille_cellule)
+                        x1, y1 = vue._to_pixels((col + 1) * monde.taille_cellule, lig * monde.taille_cellule)
+                        vue._canvas.create_rectangle(x0, y0, x1, y1, fill="#d62828", outline="")
+                    points = [(turtle.pose().x, turtle.pose().y)] + chemin
+                    for a, b in zip(points, points[1:]):
+                        vue._canvas.create_line(*vue._to_pixels(*a), *vue._to_pixels(*b), fill="#ffd166", width=2, dash=(4, 3))
+                    if not hasattr(vue, "_image_tortue"):
+                        from PIL import Image, ImageTk
+                        vue._image_tortue = Image.open(sys.prefix + r"\Library\share\turtlesim\images\humble.png").convert("RGBA")
+                    p = turtle.pose()
+                    taille = round(vue._pixels / float(config.section("turtlesim")["canvas_width"]))
+                    vue._photo_tortue = ImageTk.PhotoImage(vue._image_tortue.resize((taille, taille)).rotate(math.degrees(p.theta) - 90, expand=True))
+                    vue._canvas.create_image(*vue._to_pixels(p.x, p.y), image=vue._photo_tortue)
+                    vue._root.update()
+                except Exception:
+                    pass
 
             frames += 1
             ecoule = time.monotonic() - started
